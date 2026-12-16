@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Smaller download: the DMG drops from 104 MB to about 59 MB (English-only Electron resources, no SwiftShader, LZMA-compressed DMG).
+
 ## 1.0.0
 
 - First open-source release under the name **darth** (previously "Booth Mixer").

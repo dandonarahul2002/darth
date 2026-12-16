@@ -21,10 +21,17 @@ npx electron-packager . "$APP" \
   --icon=build/icon.icns --app-bundle-id=com.rahuldandona.darth \
   --app-category-type=public.app-category.music \
   --extend-info=build/extra.plist --out=dist --overwrite \
-  --ignore='^/(dist|build|scripts|docs|\.github)($|/)' --ignore='\.dmg$' \
-  --ignore='^/(README|CONTRIBUTING|CHANGELOG|LICENSE)' --ignore='^/\.(editorconfig|gitignore)$'
+  --ignore='^/(?!src(/|$)|package\.json$).+'   # ship only src/ and package.json
 
 BUNDLE="dist/$APP-darwin-$ARCH/$APP.app"
+
+echo "→ Trimming Electron…"
+# darth's UI is English only: drop Chromium's other UI translations (~40 MB).
+EF="$BUNDLE/Contents/Frameworks/Electron Framework.framework/Versions/A"
+find "$EF/Resources" "$BUNDLE/Contents/Resources" -maxdepth 1 -name '*.lproj' ! -name 'en.lproj' -exec rm -rf {} +
+# SwiftShader is a software fallback for WebGL/Vulkan; darth only draws on a 2D canvas (~15 MB).
+rm -f "$EF/Libraries/libvk_swiftshader.dylib" "$EF/Libraries/vk_swiftshader_icd.json"
+echo "  app is now $(du -sh "$BUNDLE" | cut -f1)"
 
 echo "→ Signing (ad-hoc)…"
 xattr -cr "$BUNDLE"
@@ -36,7 +43,7 @@ echo "→ Building ${DMG}…"
 STAGE="$(mktemp -d)"
 cp -R "$BUNDLE" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "$APP" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "$APP" -srcfolder "$STAGE" -ov -format ULMO "$DMG" >/dev/null
 rm -rf "$STAGE"
 echo "  $(pwd)/$DMG"
 
